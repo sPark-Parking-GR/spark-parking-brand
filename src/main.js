@@ -204,6 +204,60 @@
     submit.disabled = false
   }
 
+  initReveal()
+
+  function initReveal() {
+    if (!document.documentElement.classList.contains('reveal')) return
+    var pending = Array.prototype.slice.call(
+      document.querySelectorAll('[data-reveal], [data-stagger]'),
+    )
+    var queued = false
+
+    pending.forEach(function (el) {
+      if (!el.hasAttribute('data-stagger')) return
+      Array.prototype.forEach.call(el.children, function (child, i) {
+        child.style.setProperty('--i', Math.min(i, 7))
+      })
+    })
+
+    function sweep() {
+      queued = false
+      var line = window.innerHeight * 0.92
+      pending = pending.filter(function (el) {
+        if (el.getBoundingClientRect().top >= line) return true
+        el.classList.add('is-in')
+        return false
+      })
+      if (!pending.length) {
+        window.removeEventListener('scroll', schedule)
+        window.removeEventListener('resize', schedule)
+      }
+    }
+
+    function schedule() {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(sweep)
+    }
+
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    var root = document.documentElement
+    if (root.dataset.nav) {
+      root.classList.add('instant')
+      sweep()
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          root.classList.remove('instant')
+        })
+      })
+    } else {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(sweep)
+      })
+    }
+  }
+
   var SUN =
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
   var MOON =
@@ -212,9 +266,9 @@
   function effectiveTheme() {
     var t = document.documentElement.dataset.theme
     if (t === 'dark' || t === 'light') return t
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light'
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark'
   }
 
   function updateToggleIcon() {
@@ -233,7 +287,7 @@
   })
 
   if (window.matchMedia) {
-    var mq = window.matchMedia('(prefers-color-scheme: dark)')
+    var mq = window.matchMedia('(prefers-color-scheme: light)')
     var onChange = function () {
       if (!document.documentElement.dataset.theme) updateToggleIcon()
     }

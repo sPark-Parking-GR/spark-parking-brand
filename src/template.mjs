@@ -1,6 +1,7 @@
 import {
   SITE,
   CONTACT_EMAIL,
+  SOCIALS,
   PRIVACY_EMAIL,
   LOCALES,
   DEFAULT_LOCALE,
@@ -71,6 +72,7 @@ function structuredData(t, audience) {
       logo: image,
       slogan: t.footer.tag,
       email: CONTACT_EMAIL,
+      sameAs: SOCIALS.map((n) => n.url),
       areaServed: { '@type': 'Country', name: t.meta.country },
     },
     {
@@ -168,7 +170,7 @@ ${JSON.stringify({ '@context': 'https://schema.org', '@graph': page.graph }, nul
 ${alternates}
 <link rel="alternate" hreflang="x-default" href="${SITE}${page.path(LOCALES[DEFAULT_LOCALE])}">
 <meta name="theme-color" content="#F4F0E8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#020C14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#020C14">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="sPark">
 <meta property="og:locale" content="${t.code}">
@@ -188,6 +190,20 @@ ${preloads(t, page.depth)}
 <link rel="icon" href="${assetAt(page.depth, 'assets/spark-mark.ico')}">
 <link rel="apple-touch-icon" href="${assetAt(page.depth, 'assets/spark-mark.ico')}">
 ${ld}<script>
+  var root = document.documentElement, nav = '';
+  try {
+    var entry = performance.getEntriesByType('navigation')[0];
+    var ref = entry && entry.type === 'navigate' && document.referrer ? new URL(document.referrer) : null;
+    var home = function (p) { return ['/', '/business/', '/en/', '/en/business/'].indexOf(p) >= 0; };
+    var lang = function (p) { return p.indexOf('/en/') === 0 ? 'en' : 'el'; };
+    if (ref && ref.origin === location.origin && home(ref.pathname) && home(location.pathname) && ref.pathname !== location.pathname) {
+      if (lang(ref.pathname) !== lang(location.pathname)) nav = 'lang';
+    }
+  } catch (e) {}
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    root.classList.add('reveal');
+    if (nav === 'lang') root.dataset.nav = nav;
+  }
   try {
     var stored = localStorage.getItem('spark-theme');
     if (stored === 'dark' || stored === 'light') document.documentElement.dataset.theme = stored;
@@ -232,7 +248,20 @@ const features = (list, icons) =>
 
 const bullets = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`
 
-const sectionIntro = (eyebrow, title, sub) => `<div class="sec-intro">
+const SOCIAL_ICONS = {
+  facebook: '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
+  instagram:
+    '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>',
+  tiktok:
+    '<path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/>',
+  linkedin:
+    '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
+}
+
+const socialLinks = (t) =>
+  `<div class="footer-social">${SOCIALS.map((n) => `<a href="${n.url}" target="_blank" rel="noopener noreferrer me" aria-label="${esc(`${t.footer.followOn} ${n.name}`)}" title="${n.name}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOCIAL_ICONS[n.id]}</svg></a>`).join('')}</div>`
+
+const sectionIntro = (eyebrow, title, sub) => `<div class="sec-intro" data-stagger>
         <div class="sec-eyebrow">${esc(eyebrow)}</div>
         <h2 class="sec-title"${sub ? ' style="margin-bottom:12px"' : ''}>${esc(title)}</h2>${sub ? `\n        <p class="sec-sub">${esc(sub)}</p>` : ''}
       </div>`
@@ -476,12 +505,12 @@ function interestSection(t, audience) {
   const copy = f[audience]
   return `<section class="section" id="interest">
     <div class="container">
-      <div class="sec-intro">
+      <div class="sec-intro" data-stagger>
         <div class="sec-eyebrow">${esc(f.eyebrow)}</div>
         <h2 class="sec-title" style="margin-bottom:12px">${esc(copy.title)}</h2>
         <p class="sec-sub">${esc(copy.sub)}</p>
       </div>
-      <form class="interest-form" id="interestForm" method="post" novalidate>
+      <form class="interest-form" id="interestForm" method="post" novalidate data-reveal>
         <div class="if-grid">
           ${interestFields(f, audience)}
         </div>
@@ -499,12 +528,12 @@ function interestSection(t, audience) {
 
 const whatSection = (w) => `<section class="section section--alt" id="what">
     <div class="container what-grid">
-      <div>
+      <div data-stagger>
         <div class="sec-eyebrow">${esc(w.eyebrow)}</div>
         <h2 class="sec-title">${esc(w.title)}</h2>
         <p class="what-def">${esc(w.def)}</p>${w.note ? `\n        <p class="what-note">${esc(w.note)}</p>` : ''}
       </div>
-      <dl class="facts" aria-label="${esc(w.factsLabel)}">
+      <dl class="facts" data-reveal aria-label="${esc(w.factsLabel)}">
         ${w.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('\n        ')}
       </dl>
     </div>
@@ -513,16 +542,16 @@ const whatSection = (w) => `<section class="section section--alt" id="what">
 const faqSection = (faq) => `<section class="section section--alt" id="faq">
     <div class="container">
       ${sectionIntro(faq.eyebrow, faq.title)}
-      <div class="faq-list">
+      <div class="faq-list" data-stagger>
         ${faq.items.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n        ')}
       </div>
     </div>
   </section>`
 
 const scopeCards = (s) =>
-  `<div class="scope-grid">${[s.does, s.doesnt].map((c) => `<div class="info-card"><h3>${esc(c.t)}</h3>${bullets(c.items)}</div>`).join('')}</div>`
+  `<div class="scope-grid" data-stagger>${[s.does, s.doesnt].map((c) => `<div class="info-card"><h3>${esc(c.t)}</h3>${bullets(c.items)}</div>`).join('')}</div>`
 
-const trialBlock = (tr) => `<div class="trial">
+const trialBlock = (tr) => `<div class="trial" data-reveal>
         <div><h3>${esc(tr.t)}</h3><p>${esc(tr.d)}</p></div>
         <ol>${tr.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
       </div>`
@@ -535,7 +564,7 @@ function pageSections(t, audience) {
   const how = `<section class="section" id="how">
     <div class="container">
       ${sectionIntro(d.stepsEyebrow, d.stepsTitle)}
-      <div class="steps-grid" id="stepsGrid">
+      <div class="steps-grid" id="stepsGrid" data-stagger>
         ${steps(d.steps)}
       </div>
     </div>
@@ -549,7 +578,7 @@ function pageSections(t, audience) {
   <section class="section section--tint" id="features">
     <div class="container">
       ${sectionIntro(d.featEyebrow, d.featTitle, d.featSub)}
-      <div class="features-grid" id="featuresGrid">
+      <div class="features-grid" id="featuresGrid" data-stagger>
         ${features(d.features, FEAT_ICONS)}
       </div>
       ${scopeCards(d.scope)}
@@ -559,11 +588,11 @@ function pageSections(t, audience) {
   <section class="section" id="cities">
     <div class="container">
       ${sectionIntro(d.cities.eyebrow, d.cities.title, d.cities.sub)}
-      <div class="cities-grid">
+      <div class="cities-grid" data-stagger>
         ${cityCard('athens', d.cities.athens)}
         ${cityCard('thessaloniki', d.cities.thessaloniki)}
       </div>
-      <p class="cities-more">${esc(d.cities.more)}</p>
+      <p class="cities-more" data-reveal>${esc(d.cities.more)}</p>
     </div>
   </section>
 
@@ -577,7 +606,7 @@ function pageSections(t, audience) {
   <section class="section section--tint" id="features">
     <div class="container">
       ${sectionIntro(d.featEyebrow, d.featTitle)}
-      <div class="features-grid" id="featuresGrid">
+      <div class="features-grid" id="featuresGrid" data-stagger>
         ${features(d.features)}
       </div>
       ${trialBlock(d.trial)}
@@ -645,7 +674,7 @@ ${head(t, {
 <body>
 <div class="shell">
 
-  <header class="nav">
+  <header class="nav" data-enter>
     <a class="nav-brand" href="${t.path}" aria-label="${esc(t.legal.home)}">
       <img src="${assetAt(depth, 'assets/logo-68.png')}" alt="" width="24" height="32" decoding="async"/>
       <span>sPark</span>
@@ -664,7 +693,7 @@ ${head(t, {
   <section class="hero">
     <div class="hero-grid-bg"></div>
     <div class="hero-inner">
-      <div>
+      <div data-stagger>
         <nav class="aud-toggle" aria-label="${esc(t.audience.label)}">
           ${AUDIENCES.map((a) => audienceLink(a, a === audience ? 'active' : '')).join('\n          ')}
         </nav>
@@ -680,7 +709,7 @@ ${head(t, {
         </div>
       </div>
 
-      <div class="hero-visual">
+      <div class="hero-visual" data-reveal="scale">
         <div class="hero-device">
         ${isDrivers ? phoneMock(t, depth) : dashMock(t, depth)}
         <p class="mock-caption">${esc(isDrivers ? t.phone.caption : t.dash.caption)}</p>
@@ -694,7 +723,7 @@ ${head(t, {
   ${interestSection(t, audience)}
 
   <section class="cta-section">
-    <div class="cta-band">
+    <div class="cta-band" data-reveal="scale">
       <div class="cta-band-bg"></div>
       <div class="cta-row">
         <div class="cta-copy">
@@ -704,11 +733,15 @@ ${head(t, {
         <a class="cta-btn" id="ctaBtn" href="#interest" data-cta>${esc(d.cta1)}</a>
       </div>
     </div>
+    <div class="social-row" data-reveal>
+      <span>${esc(t.footer.followTitle)}</span>
+      ${socialLinks(t)}
+    </div>
   </section>
   </main>
 
   <footer class="footer">
-    <div class="footer-grid">
+    <div class="footer-grid" data-stagger>
       <div>
         <div class="footer-brand-row"><img src="${assetAt(depth, 'assets/logo-68.png')}" alt="" width="23" height="30" loading="lazy" decoding="async"/><span>sPark</span></div>
         <p class="footer-desc">${esc(t.footer.desc)}</p>

@@ -81,7 +81,15 @@ The site is served through Cloudflare, which can inject its own scripts into the
 
 - **Audiences** — drivers and businesses are separate pages, not a client-side swap. The hero pill and the nav link between them. The drivers page has the phone mock, store badges, "What is sPark", cities and driver FAQ; the business page has the dashboard mock, facts, trial block and business FAQ. Each page renders only its own form fields.
 - **Interest form** — see [Interest form](#interest-form--the-one-place-the-site-collects-personal-data). Every CTA links to `#interest`.
-- **Theme** — follows the OS by default; the toggle sets a `data-theme` override persisted in `localStorage` under `spark-theme`. An inline head script applies it before paint, so there is no flash.
+- **Theme** — is **dark by default**; it switches to light only when the OS or browser reports a light preference; the toggle sets a `data-theme` override persisted in `localStorage` under `spark-theme`. An inline head script applies it before paint, so there is no flash.
+
+## Scroll animation
+
+Sections fade and rise into place as they scroll into view. Mark a block `data-reveal` (whole component; `data-reveal="scale"` adds a slight scale) or `data-stagger` (its children animate one after another, 90 ms apart, up to 8). The hidden start state is gated on a `reveal` class that the head script adds only when the visitor has not asked for reduced motion, so with no JavaScript, with reduced motion, in print, and for crawlers every block is simply visible. On load, the nav (`data-enter`) drops in and the hero staggers in after the first paint, so `/` and `/business/` get an entrance too. Switching language skips the entrance (detected from `document.referrer` in the head script, never from storage, because the privacy policy promises `spark-theme` is the only thing stored); switching between `/` and `/business/` plays it. A passive scroll sweep in `main.js` reveals blocks as they pass 92% of the viewport height, including ones skipped by an anchor jump.
+
+## Social profiles
+
+The four profiles live in `SOCIALS` in `src/content.mjs`. They render as icon links in a "Follow us" row under the CTA band (not repeated in the footer) (`rel="noopener noreferrer me"`, localised `aria-label`) and feed `Organization.sameAs` in every page's JSON-LD. The links are plain outbound links: no social script or embed loads, so the privacy policy needs no change.
 
 ## Analytics
 

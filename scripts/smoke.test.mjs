@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import {
   SITE,
   CONTACT_EMAIL,
+  SOCIALS,
   LOCALES,
   LOCALE_CODES,
   DEFAULT_LOCALE,
@@ -283,7 +284,10 @@ test('the only personal data a page collects is its interest form', () => {
   forEachPage((code, html, locale, audience) => {
     const label = pageName(code, audience)
     assert.equal((html.match(/<form\b/gi) ?? []).length, 1, `${label}: exactly one form`)
-    assert.match(html, /<form class="interest-form" id="interestForm" method="post" novalidate>/)
+    assert.match(
+      html,
+      /<form class="interest-form" id="interestForm" method="post" novalidate data-reveal>/,
+    )
     assert.doesNotMatch(
       html,
       /<(?:form|button|input)[^>]*\b(?:form)?action=/i,
@@ -774,4 +778,45 @@ test('publishes the legal versions the API must be configured with', async () =>
   const published = JSON.parse(await readFile(`${dist}/legal-versions.json`, 'utf8'))
   assert.deepEqual(published, LEGAL_VERSIONS)
   for (const version of Object.values(published)) assert.match(version, /^\d+\.\d+$/)
+})
+
+test('scroll reveal is progressive enhancement: content is hidden only once script opts in', async () => {
+  const css = await readFile(`${dist}/styles.css`, 'utf8')
+  const hiding = css.match(/[^{}]+\{[^}]*opacity:\s*0;[^}]*\}/g) ?? []
+  const revealRules = hiding.filter((rule) => /data-reveal|data-stagger/.test(rule))
+  assert.ok(revealRules.length > 0, 'no reveal rules found')
+  for (const rule of revealRules) {
+    assert.match(rule.trim(), /^\.reveal /, `ungated reveal rule: ${rule.slice(0, 60)}`)
+  }
+  forEachPage((code, html) => {
+    assert.match(html, /classList\.add\('reveal'\)/, `${code}: reveal opt-in missing`)
+    assert.match(html, /prefers-reduced-motion: reduce/, `${code}: reduced motion not honoured`)
+    assert.ok(
+      html.includes('data-reveal') && html.includes('data-stagger'),
+      `${code}: nothing animates`,
+    )
+  })
+})
+
+test('social profiles are linked once, under the CTA band, and declared in the organization schema', () => {
+  forEachPage((code, html) => {
+    const row = html.slice(html.indexOf('class="social-row"'), html.indexOf('</main>'))
+    assert.equal(
+      html.split('class="footer-social"').length - 1,
+      1,
+      `${code}: socials should appear once`,
+    )
+    for (const { url } of SOCIALS) {
+      const tag = row.match(new RegExp(`<a href="${url}"[^>]*>`))?.[0]
+      assert.ok(tag, `${code}: link to ${url} missing`)
+      assert.match(tag, /rel="noopener noreferrer me"/, `${code}: ${url} needs rel`)
+      assert.match(tag, /aria-label="[^"]+"/, `${code}: ${url} needs an accessible name`)
+    }
+    const org = ldGraph(html).find((n) => n['@type'] === 'Organization')
+    assert.deepEqual(
+      org.sameAs,
+      SOCIALS.map((n) => n.url),
+      `${code}: sameAs`,
+    )
+  })
 })

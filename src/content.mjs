@@ -1,5 +1,11 @@
 export const SITE = 'https://sparkparking.gr'
 export const CONTACT_EMAIL = 'sales@sparkparking.gr'
+export const SOCIALS = [
+  { id: 'facebook', name: 'Facebook', url: 'https://www.facebook.com/sParkParkingGR' },
+  { id: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/sparkparking.gr' },
+  { id: 'tiktok', name: 'TikTok', url: 'https://www.tiktok.com/@spark.parking' },
+  { id: 'linkedin', name: 'LinkedIn', url: 'https://www.linkedin.com/company/spark-parking-gr' },
+]
 export const PRIVACY_EMAIL = 'privacy@sparkparking.gr'
 
 export const COMPANY = {
@@ -384,6 +390,8 @@ export const LOCALES = {
       businessTitle: 'Επιχειρήσεις',
       businessLinks: ['Πώς λειτουργεί', 'Κλείσε παρουσίαση', 'Συχνές ερωτήσεις'],
       contactTitle: 'Επικοινωνία',
+      followOn: 'Ακολούθησέ μας στο',
+      followTitle: 'Ακολούθησέ μας',
       contactNote: 'Οδηγοί και επιχειρήσεις, στείλτε μας email και θα σας απαντήσουμε άμεσα.',
       generalSubject: 'sPark — γενική επικοινωνία',
       rights: '© 2026 sPark. Με επιφύλαξη παντός δικαιώματος.',
@@ -771,6 +779,8 @@ export const LOCALES = {
       businessTitle: 'Businesses',
       businessLinks: ['How it works', 'Book a demo', 'FAQ'],
       contactTitle: 'Contact',
+      followOn: 'Follow us on',
+      followTitle: 'Follow us',
       contactNote:
         'Whether you’re a driver or run a business, drop us an email — a real person will get back to you, not a bot.',
       generalSubject: 'sPark — general enquiry',
