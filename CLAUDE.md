@@ -28,13 +28,13 @@ in `reference/`, which the build ignores.
 
 ## Commands
 
-| Command                 | Does                                        |
-| ----------------------- | ------------------------------------------- |
-| `pnpm run dev`          | dev server with rebuild                     |
-| `pnpm run build`        | renders `dist/` (`/`, `/en/` + legal pages) |
-| `pnpm run start`        | serves an already-built `dist/`             |
-| `pnpm run test`         | `node --test` over `scripts/**/*.test.mjs`  |
-| `pnpm run format:check` | Prettier check                              |
+| Command                 | Does                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm run dev`          | dev server with rebuild                                                                       |
+| `pnpm run build`        | renders `dist/` (`/`, `/business/`, `/en/`, `/en/business/` + legal pages, sitemap, llms.txt) |
+| `pnpm run start`        | serves an already-built `dist/`                                                               |
+| `pnpm run test`         | `node --test` over `scripts/**/*.test.mjs`                                                    |
+| `pnpm run format:check` | Prettier check                                                                                |
 
 ## Coding standards
 
@@ -44,6 +44,8 @@ in `reference/`, which the build ignores.
 - Content is data: copy lives in `src/content.mjs`, keyed per locale. Do not inline user-
   facing strings into the template.
 - Every route must be generated for each supported locale.
+- Copy must not claim live availability or price comparison: the app shows where parking is, not whether a space is free. A smoke test enforces this.
+- Bump `LAST_UPDATED` in `src/content.mjs` when page copy changes.
 
 ## Security rules
 

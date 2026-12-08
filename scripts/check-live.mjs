@@ -1,4 +1,4 @@
-import { SITE, LOCALE_CODES, LOCALES } from '../src/content.mjs'
+import { SITE, LOCALE_CODES, LOCALES, AUDIENCES, pagePath } from '../src/content.mjs'
 import { LEGAL_KINDS, legalPath } from '../src/legal.mjs'
 
 // Cloudflare Web Analytics (static.cloudflareinsights.com) is allowed: the privacy policy
@@ -10,7 +10,7 @@ const FORBIDDEN = [
 ]
 
 const paths = LOCALE_CODES.flatMap((code) => [
-  LOCALES[code].path,
+  ...AUDIENCES.map((audience) => pagePath(LOCALES[code], audience)),
   ...LEGAL_KINDS.map((kind) => legalPath(LOCALES[code], kind)),
 ])
 

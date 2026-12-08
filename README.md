@@ -2,7 +2,7 @@
 
 Marketing / brand page for the sPark platform. Static HTML, CSS and vanilla JS — no framework, no runtime dependencies. A ~150-line Node build renders one fully static page per language.
 
-Source of truth: `mockups/landing.html`.
+Two pages per language, drivers (`/`) and businesses (`/business/`). Each is a real pre-rendered page with its own title, H1, meta description, canonical and structured data.
 
 ## Structure
 
@@ -11,10 +11,10 @@ src/
   content.mjs    — all copy for every locale, plus SITE and CONTACT_EMAIL
   template.mjs   — renders a complete HTML page for one locale
   styles.css     — theme tokens + landing styles
-  main.js        — audience toggle + theme toggle (browser)
+  main.js        — interest form + theme toggle (browser)
   assets/        — brand mark
 scripts/
-  build.mjs      — renders every locale into dist/, emits robots.txt + sitemap.xml
+  build.mjs      — renders every locale × audience into dist/, emits robots.txt, sitemap.xml + llms.txt
   serve.mjs      — zero-dep static server
   dev.mjs        — build, then serve
   smoke.test.mjs — asserts the built output
@@ -25,12 +25,12 @@ dist/            — generated, gitignored
 
 ## Languages
 
-| Locale  | URL    | Notes                       |
-| ------- | ------ | --------------------------- |
-| Greek   | `/`    | Default, `x-default` target |
-| English | `/en/` |                             |
+| Locale  | Drivers | Businesses      | Notes                       |
+| ------- | ------- | --------------- | --------------------------- |
+| Greek   | `/`     | `/business/`    | Default, `x-default` target |
+| English | `/en/`  | `/en/business/` |                             |
 
-Both are **real pre-rendered pages**, not a client-side string swap: correct `lang`, localized `<title>`/meta/JSON-LD, and a reciprocal `hreflang` set. Each page ships only its own locale's copy to the browser, via a `window.__SPARK__` blob the audience toggle reads. The switcher in the header is a plain link, so it works without JS.
+Both are **real pre-rendered pages**, not a client-side string swap: correct `lang`, localized `<title>`/meta/JSON-LD, and a reciprocal `hreflang` set. Each page ships only its own locale's form copy to the browser, via a `window.__SPARK__` blob. The language switcher and the audience links are plain links that keep the audience, so they work without JS.
 
 Adding a language is one entry in `LOCALES` — build, sitemap, `hreflang`, and the switcher all derive from it. A test compares the key shape of every locale against the default and fails on any missing translation.
 
@@ -42,7 +42,7 @@ Edit the text in `src/legal.mjs` only; the schema is documented at the top of `L
 
 ## Images
 
-`spark-mark.png` (329×435, 103 KB) is now **only** the social card image — never served to visitors. Inline use is `logo-68.png` (51×68, 4.3 KB, covers 2× on every placement) and `icon-180.png` (136×180, 17 KB) for `apple-touch-icon`. Both were resized from the original with high-quality bicubic resampling, alpha preserved. A test fails if any `<img>` or icon link reaches for the full-size file again.
+`spark-mark.png` (329×435, 103 KB) is now **only** the structured-data logo — never served to visitors. Inline use is `logo-68.png` (51×68, 4.3 KB, covers 2× on every placement) and `icon-180.png` (136×180, 17 KB) for `apple-touch-icon`. Both were resized from the original with high-quality bicubic resampling, alpha preserved. A test fails if any `<img>` or icon link reaches for the full-size file again.
 
 ### Brand wordmark
 
@@ -54,7 +54,7 @@ The `<span>sPark</span>` stays in the markup — the text is pushed off-screen w
 
 The dashboard mockup's sidebar uses the same wordmark, but as a plain `<img>` rather than a mask — that sidebar is a fixed dark gradient in both themes, so the cream artwork needs no recolouring.
 
-Images inside the dashboard mock must **not** carry `loading="lazy"`. The mock starts at `display:none` and is revealed by JS, and Chrome never fires the lazy load for an image that was in a hidden subtree at parse time — it stays blank indefinitely. A test enforces this.
+Images inside the dashboard mock must **not** carry `loading="lazy"`. An earlier version hid the mock with `display:none` until JS revealed it, and Chrome never fires the lazy load for an image that starts in a hidden subtree. The mock is visible now, but a test still enforces it.
 
 ## Fonts
 
@@ -79,7 +79,7 @@ The site is served through Cloudflare, which can inject its own scripts into the
 
 ## Behaviour
 
-- **Audience toggle** — swaps hero copy, hero mockup (phone ↔ dashboard), steps, features, CTA band and the interest form's mode. Nav and footer links also switch audience, and the form's own drivers/businesses switch drives the whole page.
+- **Audiences** — drivers and businesses are separate pages, not a client-side swap. The hero pill and the nav link between them. The drivers page has the phone mock, store badges, "What is sPark", cities and driver FAQ; the business page has the dashboard mock, facts, trial block and business FAQ. Each page renders only its own form fields.
 - **Interest form** — see [Interest form](#interest-form--the-one-place-the-site-collects-personal-data). Every CTA links to `#interest`.
 - **Theme** — follows the OS by default; the toggle sets a `data-theme` override persisted in `localStorage` under `spark-theme`. An inline head script applies it before paint, so there is no flash.
 
@@ -135,9 +135,18 @@ CI (`.github/workflows/ci.yml`) runs format check, build and tests on every pull
 
 Canonical origin is `SITE` in `src/content.mjs`; canonical tags, `og:url`, `hreflang`, `robots.txt` and `sitemap.xml` all derive from it, so there is one place to change the domain.
 
-The drivers view of every section — hero, chips, steps, features — is **static HTML in both languages**. JS only swaps it when the audience toggle is used. Crawlers and no-JS visitors get the whole page; the JS render is idempotent, so nothing duplicates on load.
+Every section of both audiences is **static HTML in both languages**; JS only drives the form and the theme.
 
-Structured data is a JSON-LD `@graph` (Organization + WebSite + MobileApplication). It contains no ratings, review counts, or install figures — those would be fabricated, and fabricated structured data is a manual-action risk.
+GEO (being quoted by AI assistants) is handled in the content itself:
+
+- A "What is sPark?" definition and a key-facts table sit high on each page.
+- The FAQ is written as real questions. The `FAQPage` JSON-LD is generated from the same data as the visible FAQ, and a test checks they match word for word.
+- The drivers page states what the app does **and does not** do (it shows where parking is, not whether a space is free), in the text and in the schema description. A test fails if claims like "real-time" or "cheapest" come back.
+- Athens and Thessaloniki are named in the page with their areas, and `areaServed` lists the country and both cities.
+- `LAST_UPDATED` in `content.mjs` is shown in the footer, set as `dateModified` in the schema and used as `<lastmod>` in the sitemap. Bump it when the copy changes.
+- `/llms.txt` is generated at build time from the same content, in both languages.
+
+Structured data is a JSON-LD `@graph` per page: Organization + WebSite + WebPage, plus MobileApplication and FAQPage on the drivers page, and Service + BreadcrumbList + FAQPage on the business page. It contains no ratings, review counts, or install figures — those would be fabricated, and fabricated structured data is a manual-action risk.
 
 ## Fidelity to the mockup
 
@@ -152,7 +161,6 @@ Pre-existing behaviour worth knowing: below ~570px the dashboard mock keeps its 
 
 ## Known gaps
 
-- **Social image is the square brand mark (329×435).** Cards are declared `twitter:card=summary` to match. A designed 1200×630 asset would allow `summary_large_image`, which has materially better click-through. Add it as `assets/og-cover.png`, then update the four image tags and the card type.
+- **One social image for every page.** `assets/og-cover.png` (2400×1260, logo only, no text so it serves both locales) with `twitter:card=summary_large_image`. Per-page or per-locale images would need new designed assets.
 - Below ~570px the dashboard mock is clipped rather than scaled (inherited from the mockup — see Fidelity above). Making it scale would mean a transform or a mobile-specific variant.
 - **Greek copy has not been reviewed by a native speaker.** It reads naturally and uses the informal second person throughout (matching the English tone), but marketing copy in your own market deserves a human pass before launch — particularly the hero headline.
-- The dashboard mockup shows `app.spark.gr/dashboard`, which does not exist yet.
