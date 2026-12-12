@@ -2,132 +2,18 @@
   'use strict'
 
   var DATA = window.__SPARK__ || {}
-  var COPY = DATA.audiences
-
-  var CHECK =
-    '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="8.5" fill="var(--blue)"/><path d="M4.8 8.7l2.3 2.3 5-5.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-  var FEAT_ICON =
-    '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="19" rx="6" stroke="var(--blue)" stroke-width="1.6"/><circle cx="11" cy="9.5" r="3" fill="var(--blue)"/><path d="M11 13v4.5" stroke="var(--blue)" stroke-width="1.6" stroke-linecap="round"/></svg>'
 
   function $(id) {
     return document.getElementById(id)
   }
 
-  function el(tag, className, text) {
-    var node = document.createElement(tag)
-    if (className) node.className = className
-    if (text != null) node.textContent = text
-    return node
-  }
-
-  var audienceListeners = []
-  var setAudience = function () {}
-
-  if (COPY) setAudience = initAudience()
   if (DATA.interest && $('interestForm')) initInterest(DATA.interest)
-
-  function initAudience() {
-    var audience = 'drivers'
-
-    function renderAudience() {
-      var sel = COPY[audience]
-      var isDrivers = audience === 'drivers'
-
-      $('togDrivers').classList.toggle('active', isDrivers)
-      $('togBusiness').classList.toggle('active', !isDrivers)
-      $('togDrivers').setAttribute('aria-selected', String(isDrivers))
-      $('togBusiness').setAttribute('aria-selected', String(!isDrivers))
-
-      $('heroEyebrow').textContent = sel.eyebrow
-      $('heroHeadline').textContent = sel.headline
-      $('heroSub').textContent = sel.sub
-      $('heroCta1').textContent = sel.cta1
-      $('heroCta2').textContent = sel.cta2
-
-      var chipsEl = $('heroChips')
-      chipsEl.innerHTML = ''
-      sel.chips.forEach(function (label) {
-        var chip = el('div', 'chip')
-        var icon = el('span')
-        icon.innerHTML = CHECK
-        chip.appendChild(icon.firstChild)
-        chip.appendChild(el('span', null, label))
-        chipsEl.appendChild(chip)
-      })
-
-      $('phoneMock').style.display = isDrivers ? '' : 'none'
-      $('dashMock').style.display = isDrivers ? 'none' : ''
-
-      $('stepsEyebrow').textContent = sel.stepsEyebrow
-      $('stepsTitle').textContent = sel.stepsTitle
-      var stepsGrid = $('stepsGrid')
-      stepsGrid.innerHTML = ''
-      sel.steps.forEach(function (st) {
-        var card = el('div', 'step-card')
-        card.appendChild(el('div', 'step-num', st.n))
-        card.appendChild(el('h3', null, st.t))
-        card.appendChild(el('p', null, st.d))
-        stepsGrid.appendChild(card)
-      })
-
-      $('featEyebrow').textContent = sel.featEyebrow
-      $('featTitle').textContent = sel.featTitle
-      $('featSub').textContent = sel.featSub
-      var featGrid = $('featuresGrid')
-      featGrid.innerHTML = ''
-      sel.features.forEach(function (ft) {
-        var card = el('div', 'feat-card')
-        var icon = el('div', 'feat-icon')
-        icon.innerHTML = FEAT_ICON
-        card.appendChild(icon)
-        card.appendChild(el('h3', null, ft.t))
-        card.appendChild(el('p', null, ft.d))
-        featGrid.appendChild(card)
-      })
-
-      $('ctaHead').textContent = sel.ctaHead
-      $('ctaSub').textContent = sel.ctaSub
-      $('ctaBtn').textContent = sel.cta1
-      $('navCta').textContent = sel.cta1
-
-      audienceListeners.forEach(function (fn) {
-        fn(audience)
-      })
-    }
-
-    function set(a) {
-      if (!COPY[a] || a === audience) return
-      audience = a
-      renderAudience()
-    }
-
-    $('togDrivers').addEventListener('click', function () {
-      set('drivers')
-    })
-    $('togBusiness').addEventListener('click', function () {
-      set('business')
-    })
-
-    document.querySelectorAll('[data-nav]').forEach(function (link) {
-      link.addEventListener('click', function () {
-        set(link.getAttribute('data-nav'))
-      })
-    })
-
-    $('heroCta2').addEventListener('click', function () {
-      document.getElementById('how').scrollIntoView({ behavior: 'smooth' })
-    })
-
-    renderAudience()
-    return set
-  }
 
   function initInterest(cfg) {
     var copy = cfg.copy
     var form = $('interestForm')
     var submit = $('interestSubmit')
     var status = $('interestStatus')
-    var modeButtons = form.querySelectorAll('.if-mode button')
     var FIELDS = [
       'email',
       'full_name',
@@ -141,7 +27,7 @@
       'notes',
     ]
 
-    var mode = 'drivers'
+    var mode = DATA.audience
     var token = null
     var widgetId = null
     var widgetStale = false
@@ -153,27 +39,6 @@
     function setStatus(text, kind) {
       status.textContent = text
       status.className = 'if-status' + (kind ? ' is-' + kind : '')
-    }
-
-    function setMode(m) {
-      mode = m
-      var sel = copy[m]
-      $('interestTitle').textContent = sel.title
-      $('interestSub').textContent = sel.sub
-      submit.textContent = sel.submit
-      modeButtons.forEach(function (b) {
-        var on = b.getAttribute('data-mode') === m
-        b.classList.toggle('active', on)
-        b.setAttribute('aria-checked', String(on))
-      })
-      form.querySelectorAll('.if-field[data-mode]').forEach(function (field) {
-        var on = field.getAttribute('data-mode') === m
-        field.hidden = !on
-        field.querySelectorAll('input, select, textarea').forEach(function (control) {
-          control.disabled = !on
-        })
-      })
-      if (!busy) setStatus('', '')
     }
 
     function onToken(value) {
@@ -298,7 +163,6 @@
           resetWidget()
           if (response.ok) {
             form.reset()
-            setMode(mode)
             setStatus(copy[mode].success, 'ok')
           } else {
             setStatus(failure(response.status), 'error')
@@ -337,14 +201,61 @@
       loadTurnstile()
     })
 
-    modeButtons.forEach(function (b) {
-      b.addEventListener('click', function () {
-        setAudience(b.getAttribute('data-mode'))
+    submit.disabled = false
+  }
+
+  initReveal()
+
+  function initReveal() {
+    if (!document.documentElement.classList.contains('reveal')) return
+    var pending = Array.prototype.slice.call(
+      document.querySelectorAll('[data-reveal], [data-stagger]'),
+    )
+    var queued = false
+
+    pending.forEach(function (el) {
+      if (!el.hasAttribute('data-stagger')) return
+      Array.prototype.forEach.call(el.children, function (child, i) {
+        child.style.setProperty('--i', Math.min(i, 7))
       })
     })
 
-    audienceListeners.push(setMode)
-    submit.disabled = false
+    function sweep() {
+      queued = false
+      var line = window.innerHeight * 0.92
+      pending = pending.filter(function (el) {
+        if (el.getBoundingClientRect().top >= line) return true
+        el.classList.add('is-in')
+        return false
+      })
+      if (!pending.length) {
+        window.removeEventListener('scroll', schedule)
+        window.removeEventListener('resize', schedule)
+      }
+    }
+
+    function schedule() {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(sweep)
+    }
+
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    var root = document.documentElement
+    if (root.dataset.nav) {
+      root.classList.add('instant')
+      sweep()
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          root.classList.remove('instant')
+        })
+      })
+    } else {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(sweep)
+      })
+    }
   }
 
   var SUN =
@@ -355,9 +266,9 @@
   function effectiveTheme() {
     var t = document.documentElement.dataset.theme
     if (t === 'dark' || t === 'light') return t
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light'
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark'
   }
 
   function updateToggleIcon() {
@@ -376,7 +287,7 @@
   })
 
   if (window.matchMedia) {
-    var mq = window.matchMedia('(prefers-color-scheme: dark)')
+    var mq = window.matchMedia('(prefers-color-scheme: light)')
     var onChange = function () {
       if (!document.documentElement.dataset.theme) updateToggleIcon()
     }

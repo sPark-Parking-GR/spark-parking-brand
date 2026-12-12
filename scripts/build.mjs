@@ -1,7 +1,16 @@
 import { cp, rm, mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { renderPage, renderLegalPage } from '../src/template.mjs'
-import { SITE, LOCALES, LOCALE_CODES, DEFAULT_LOCALE } from '../src/content.mjs'
+import {
+  SITE,
+  CONTACT_EMAIL,
+  LOCALES,
+  LOCALE_CODES,
+  DEFAULT_LOCALE,
+  AUDIENCES,
+  LAST_UPDATED,
+  pagePath,
+} from '../src/content.mjs'
 import { LEGAL_KINDS, LEGAL_VERSIONS, legalPath } from '../src/legal.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -18,7 +27,11 @@ for (const code of LOCALE_CODES) {
   const locale = LOCALES[code]
   const dir = locale.dir ? `${dist}/${locale.dir}` : dist
   if (locale.dir) await mkdir(dir, { recursive: true })
-  await writeFile(`${dir}/index.html`, renderPage(code), 'utf8')
+  for (const audience of AUDIENCES) {
+    const pageDir = `${dir}/${audience === 'business' ? 'business' : ''}`
+    await mkdir(pageDir, { recursive: true })
+    await writeFile(`${pageDir}/index.html`, renderPage(code, audience), 'utf8')
+  }
 
   for (const kind of LEGAL_KINDS) {
     await mkdir(`${dir}/${kind}`, { recursive: true })
@@ -36,17 +49,31 @@ const alternates = (pathOf) =>
     )
     .join('\n')
 
-const entry = (pathOf, locale, changefreq, priority) => `  <url>
-    <loc>${SITE}${pathOf(locale)}</loc>
+const entry = (pathOf, locale, changefreq, priority, lastmod) => `  <url>
+    <loc>${SITE}${pathOf(locale)}</loc>${
+      lastmod
+        ? `
+    <lastmod>${lastmod}</lastmod>`
+        : ''
+    }
 ${alternates(pathOf)}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`
 
-const home = (locale) => locale.path
 const urls = [
-  ...LOCALE_CODES.map((code) =>
-    entry(home, LOCALES[code], 'weekly', code === DEFAULT_LOCALE ? '1.0' : '0.9'),
+  ...AUDIENCES.flatMap((audience) =>
+    LOCALE_CODES.map((code) => {
+      const top = audience === 'drivers' ? 1.0 : 0.9
+      const priority = (code === DEFAULT_LOCALE ? top : top - 0.1).toFixed(1)
+      return entry(
+        (locale) => pagePath(locale, audience),
+        LOCALES[code],
+        'weekly',
+        priority,
+        LAST_UPDATED,
+      )
+    }),
   ),
   ...LEGAL_KINDS.flatMap((kind) =>
     LOCALE_CODES.map((code) =>
@@ -68,6 +95,55 @@ await writeFile(
 `,
   'utf8',
 )
+const llmsSection = (code) => {
+  const t = LOCALES[code]
+  const list = (audience) => {
+    const d = t[audience]
+    return `- [${d.meta.title}](${SITE}${pagePath(t, audience)}): ${d.meta.description}`
+  }
+  const facts = (audience) => t[audience].what.facts.map(([k, v]) => `- ${k}: ${v}`).join('\n')
+  const scope = t.drivers.scope
+  const bullets = (items) => items.map((i) => `- ${i}`).join('\n')
+  return `## ${t.label}
+
+${t.drivers.what.def}
+
+${t.drivers.what.note}
+
+### ${t.nav.drivers}
+
+${facts('drivers')}
+
+### ${t.nav.business}
+
+${t.business.what.def}
+
+${facts('business')}
+
+### ${scope.does.t}
+
+${bullets(scope.does.items)}
+
+### ${scope.doesnt.t}
+
+${bullets(scope.doesnt.items)}
+
+### Pages
+
+${list('drivers')}
+${list('business')}
+`
+}
+
+const llms = `# sPark
+
+> ${LOCALES[DEFAULT_LOCALE].meta.siteDescription}
+
+Contact: ${CONTACT_EMAIL}. Last updated: ${LAST_UPDATED}.
+
+${LOCALE_CODES.map(llmsSection).join('\n')}`
+
+await writeFile(`${dist}/llms.txt`, llms, 'utf8')
 await writeFile(
   `${dist}/robots.txt`,
   `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`,
@@ -75,5 +151,5 @@ await writeFile(
 )
 
 console.log(
-  `landing: built dist/ — ${LOCALE_CODES.flatMap((c) => [LOCALES[c].path, ...LEGAL_KINDS.map((k) => legalPath(LOCALES[c], k))]).join(', ')}`,
+  `landing: built dist/ — ${LOCALE_CODES.flatMap((c) => [...AUDIENCES.map((a) => pagePath(LOCALES[c], a)), ...LEGAL_KINDS.map((k) => legalPath(LOCALES[c], k))]).join(', ')}`,
 )
